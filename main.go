@@ -18,7 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"github.com/mailgun/mailgun-go/v4"
+	"github.com/mailgun/mailgun-go/v5"
 	"gopkg.in/go-playground/validator.v9"
 	gomail "gopkg.in/gomail.v2"
 )
@@ -271,14 +271,14 @@ func InviteHandler(c echo.Context) error {
 
 func sendEmailMailgun(subject string, body string, isHTML bool, recipients []string, attachment string) (string, error) {
 
-	mg := mailgun.NewMailgun(settings.Mailgun.Domain, settings.Mailgun.SecretKey)
+	mg := mailgun.NewMailgun(settings.Mailgun.SecretKey)
 
 	sender := settings.SenderAddress
 
-	message := mg.NewMessage(sender, subject, body, recipients[0])
+	message := mailgun.NewMessage(settings.Mailgun.Domain, sender, subject, body, recipients[0])
 
 	if isHTML {
-		message.SetHtml(body)
+		message.SetHTML(body)
 	}
 
 	if attachment != "" {
@@ -293,14 +293,14 @@ func sendEmailMailgun(subject string, body string, isHTML bool, recipients []str
 	defer cancel()
 
 	// Send the message	with a 10 second timeout
-	_, id, err := mg.Send(ctx, message)
+	resp, err := mg.Send(ctx, message)
 
 	if err != nil {
 		log.Println(err)
 		return "", err
 	}
 
-	return id, nil
+	return resp.ID, nil
 }
 
 func sendEmailSMTP(recipients []string, subject string, body string, isHTML bool, attachment string) error {
